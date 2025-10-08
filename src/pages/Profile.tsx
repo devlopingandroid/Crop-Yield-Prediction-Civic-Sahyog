@@ -1,13 +1,43 @@
-import React, { useState } from 'react';
-import { User, MapPin, Calendar, Leaf, Award, TrendingUp, Edit, Camera } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { User, MapPin, Calendar, Leaf, Award, TrendingUp, Edit, Camera, Phone, Mail } from 'lucide-react';
 
 interface ProfileProps {
   language: string;
   user: any;
+  onUpdateUser: (updatedUser: any) => void;
 }
 
-const Profile: React.FC<ProfileProps> = ({ language, user }) => {
+const Profile: React.FC<ProfileProps> = ({ language, user, onUpdateUser }) => {
   const [isEditing, setIsEditing] = useState(false);
+  const [userData, setUserData] = useState<any>(null);
+  const [formData, setFormData] = useState({
+    fullName: '',
+    email: '',
+    phone: '',
+    location: '',
+    farmSize: '',
+    primaryCrops: 'Wheat, Rice, Cotton',
+    experience: '25',
+    certifications: 'Organic Farming Certificate, Sustainable Agriculture'
+  });
+
+  useEffect(() => {
+    const currentUser = localStorage.getItem('agrisight_currentUser');
+    if (currentUser) {
+      const data = JSON.parse(currentUser);
+      setUserData(data);
+      setFormData({
+        fullName: data.fullName || data.username,
+        email: data.email || '',
+        phone: data.phone || '',
+        location: data.location || '',
+        farmSize: data.farmSize || '',
+        primaryCrops: data.primaryCrops || 'Wheat, Rice, Cotton',
+        experience: data.experience || '25',
+        certifications: data.certifications || 'Organic Farming Certificate, Sustainable Agriculture'
+      });
+    }
+  }, [user]);
 
   const translations = {
     en: {
@@ -74,18 +104,6 @@ const Profile: React.FC<ProfileProps> = ({ language, user }) => {
 
   const t = translations[language as keyof typeof translations] || translations.en;
 
-  const profileData = {
-    name: 'Rajesh Kumar',
-    email: 'rajesh.kumar@example.com',
-    phone: '+91 98765 43210',
-    location: 'Punjab, India',
-    joinedDate: '2022-03-15',
-    farmSize: '150',
-    primaryCrops: 'Wheat, Rice, Cotton',
-    experience: '25',
-    certifications: 'Organic Farming Certificate, Sustainable Agriculture'
-  };
-
   const stats = [
     { label: t.totalFields, value: '12', unit: t.fields, icon: MapPin, color: 'green' },
     { label: t.avgYield, value: '3.2', unit: t.tons, icon: TrendingUp, color: 'blue' },
@@ -99,9 +117,38 @@ const Profile: React.FC<ProfileProps> = ({ language, user }) => {
     { title: 'Tech Adopter', description: 'Early adopter of AgriSight platform', icon: TrendingUp, color: 'blue' }
   ];
 
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
+
+  const handleSave = () => {
+    const updatedUser = { ...userData, ...formData };
+    localStorage.setItem('agrisight_currentUser', JSON.stringify(updatedUser));
+    setUserData(updatedUser);
+    onUpdateUser(updatedUser);
+    setIsEditing(false);
+  };
+
+  const getInitials = (name: string) => {
+    if (!name) return 'U';
+    return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+  };
+
+  const formatDate = (dateString: string) => {
+    if (!dateString) return 'N/A';
+    return new Date(dateString).toLocaleDateString('en-US', { 
+      year: 'numeric', 
+      month: 'long', 
+      day: 'numeric' 
+    });
+  };
+
+  if (!userData) {
+    return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
+  }
+
   return (
     <div>
-      {/* Page Header */}
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-4xl font-bold text-green-800 mb-2" style={{ fontFamily: 'Montserrat, sans-serif' }}>
@@ -112,23 +159,31 @@ const Profile: React.FC<ProfileProps> = ({ language, user }) => {
           </p>
         </div>
         
-        <button
-          onClick={() => setIsEditing(!isEditing)}
-          className="bg-gradient-to-r from-green-600 to-green-700 text-white px-6 py-3 rounded-lg font-semibold hover:from-green-700 hover:to-green-800 transform transition-all duration-200 hover:scale-105 shadow-lg flex items-center"
-        >
-          <Edit size={20} className="mr-2" />
-          {isEditing ? t.saveChanges : t.editProfile}
-        </button>
+        <div className="flex gap-3">
+          {isEditing && (
+            <button
+              onClick={() => setIsEditing(false)}
+              className="bg-gray-500 text-white px-6 py-3 rounded-lg font-semibold hover:bg-gray-600 transform transition-all duration-200 hover:scale-105 shadow-lg flex items-center"
+            >
+              {t.cancel}
+            </button>
+          )}
+          <button
+            onClick={isEditing ? handleSave : () => setIsEditing(true)}
+            className="bg-gradient-to-r from-green-600 to-green-700 text-white px-6 py-3 rounded-lg font-semibold hover:from-green-700 hover:to-green-800 transform transition-all duration-200 hover:scale-105 shadow-lg flex items-center"
+          >
+            <Edit size={20} className="mr-2" />
+            {isEditing ? t.saveChanges : t.editProfile}
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Profile Card */}
         <div className="lg:col-span-1">
           <div className="bg-white rounded-xl shadow-lg p-6 border border-green-100 text-center">
-            {/* Profile Photo */}
             <div className="relative mb-6">
               <div className="w-32 h-32 bg-gradient-to-br from-green-400 to-green-600 rounded-full mx-auto flex items-center justify-center text-white text-4xl font-bold">
-                {profileData.name.split(' ').map(n => n[0]).join('')}
+                {getInitials(formData.fullName)}
               </div>
               {isEditing && (
                 <button className="absolute bottom-0 right-1/2 transform translate-x-1/2 translate-y-1/2 bg-green-600 text-white p-2 rounded-full hover:bg-green-700 transition-colors">
@@ -137,18 +192,18 @@ const Profile: React.FC<ProfileProps> = ({ language, user }) => {
               )}
             </div>
             
-            <h2 className="text-2xl font-bold text-green-800 mb-2">{profileData.name}</h2>
+            <h2 className="text-2xl font-bold text-green-800 mb-2">{formData.fullName}</h2>
+            <p className="text-green-600 text-sm mb-1">@{userData.username}</p>
             <p className="text-green-600 mb-4 flex items-center justify-center">
               <MapPin size={16} className="mr-1" />
-              {profileData.location}
+              {formData.location}
             </p>
             <p className="text-gray-600 text-sm flex items-center justify-center">
               <Calendar size={16} className="mr-1" />
-              {t.joinedDate}: {new Date(profileData.joinedDate).toLocaleDateString()}
+              {t.joinedDate}: {formatDate(userData.joinedDate)}
             </p>
           </div>
 
-          {/* Statistics */}
           <div className="bg-white rounded-xl shadow-lg p-6 border border-green-100 mt-6">
             <h3 className="text-lg font-semibold text-green-800 mb-4">{t.statistics}</h3>
             <div className="space-y-4">
@@ -177,9 +232,7 @@ const Profile: React.FC<ProfileProps> = ({ language, user }) => {
           </div>
         </div>
 
-        {/* Main Content */}
         <div className="lg:col-span-2 space-y-8">
-          {/* Personal Information */}
           <div className="bg-white rounded-xl shadow-lg p-6 border border-green-100">
             <h3 className="text-xl font-semibold text-green-800 mb-6">{t.personalInfo}</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -188,53 +241,78 @@ const Profile: React.FC<ProfileProps> = ({ language, user }) => {
                 {isEditing ? (
                   <input
                     type="text"
-                    defaultValue={profileData.name}
+                    name="fullName"
+                    value={formData.fullName}
+                    onChange={handleInputChange}
                     className="w-full px-4 py-3 border border-green-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-400"
                   />
                 ) : (
-                  <p className="text-gray-900 py-3">{profileData.name}</p>
+                  <p className="text-gray-900 py-3">{formData.fullName}</p>
                 )}
               </div>
               <div>
                 <label className="block text-green-700 font-medium mb-2">{t.email}</label>
                 {isEditing ? (
-                  <input
-                    type="email"
-                    defaultValue={profileData.email}
-                    className="w-full px-4 py-3 border border-green-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-400"
-                  />
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-green-500" size={18} />
+                    <input
+                      type="email"
+                      name="email"
+                      value={formData.email}
+                      onChange={handleInputChange}
+                      className="w-full pl-10 pr-4 py-3 border border-green-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-400"
+                    />
+                  </div>
                 ) : (
-                  <p className="text-gray-900 py-3">{profileData.email}</p>
+                  <p className="text-gray-900 py-3 flex items-center">
+                    <Mail size={16} className="mr-2 text-green-600" />
+                    {formData.email}
+                  </p>
                 )}
               </div>
               <div>
                 <label className="block text-green-700 font-medium mb-2">{t.phone}</label>
                 {isEditing ? (
-                  <input
-                    type="tel"
-                    defaultValue={profileData.phone}
-                    className="w-full px-4 py-3 border border-green-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-400"
-                  />
+                  <div className="relative">
+                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 text-green-500" size={18} />
+                    <input
+                      type="tel"
+                      name="phone"
+                      value={formData.phone}
+                      onChange={handleInputChange}
+                      className="w-full pl-10 pr-4 py-3 border border-green-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-400"
+                    />
+                  </div>
                 ) : (
-                  <p className="text-gray-900 py-3">{profileData.phone}</p>
+                  <p className="text-gray-900 py-3 flex items-center">
+                    <Phone size={16} className="mr-2 text-green-600" />
+                    {formData.phone}
+                  </p>
                 )}
               </div>
               <div>
                 <label className="block text-green-700 font-medium mb-2">{t.location}</label>
                 {isEditing ? (
-                  <input
-                    type="text"
-                    defaultValue={profileData.location}
-                    className="w-full px-4 py-3 border border-green-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-400"
-                  />
+                  <div className="relative">
+                    <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 text-green-500" size={18} />
+                    <input
+                      type="text"
+                      name="location"
+                      value={formData.location}
+                      onChange={handleInputChange}
+                      className="w-full pl-10 pr-4 py-3 border border-green-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-400"
+                    />
+                  </div>
                 ) : (
-                  <p className="text-gray-900 py-3">{profileData.location}</p>
+                  <p className="text-gray-900 py-3 flex items-center">
+                    <MapPin size={16} className="mr-2 text-green-600" />
+                    {formData.location}
+                  </p>
                 )}
               </div>
             </div>
           </div>
 
-          {/* Farming Information */}
           <div className="bg-white rounded-xl shadow-lg p-6 border border-green-100">
             <h3 className="text-xl font-semibold text-green-800 mb-6">{t.farmingInfo}</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -243,11 +321,13 @@ const Profile: React.FC<ProfileProps> = ({ language, user }) => {
                 {isEditing ? (
                   <input
                     type="text"
-                    defaultValue={`${profileData.farmSize} ${t.acres}`}
+                    name="farmSize"
+                    value={formData.farmSize}
+                    onChange={handleInputChange}
                     className="w-full px-4 py-3 border border-green-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-400"
                   />
                 ) : (
-                  <p className="text-gray-900 py-3">{profileData.farmSize} {t.acres}</p>
+                  <p className="text-gray-900 py-3">{formData.farmSize} {t.acres}</p>
                 )}
               </div>
               <div>
@@ -255,11 +335,13 @@ const Profile: React.FC<ProfileProps> = ({ language, user }) => {
                 {isEditing ? (
                   <input
                     type="text"
-                    defaultValue={`${profileData.experience} ${t.years}`}
+                    name="experience"
+                    value={formData.experience}
+                    onChange={handleInputChange}
                     className="w-full px-4 py-3 border border-green-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-400"
                   />
                 ) : (
-                  <p className="text-gray-900 py-3">{profileData.experience} {t.years}</p>
+                  <p className="text-gray-900 py-3">{formData.experience} {t.years}</p>
                 )}
               </div>
               <div className="md:col-span-2">
@@ -267,29 +349,32 @@ const Profile: React.FC<ProfileProps> = ({ language, user }) => {
                 {isEditing ? (
                   <input
                     type="text"
-                    defaultValue={profileData.primaryCrops}
+                    name="primaryCrops"
+                    value={formData.primaryCrops}
+                    onChange={handleInputChange}
                     className="w-full px-4 py-3 border border-green-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-400"
                   />
                 ) : (
-                  <p className="text-gray-900 py-3">{profileData.primaryCrops}</p>
+                  <p className="text-gray-900 py-3">{formData.primaryCrops}</p>
                 )}
               </div>
               <div className="md:col-span-2">
                 <label className="block text-green-700 font-medium mb-2">{t.certifications}</label>
                 {isEditing ? (
                   <textarea
-                    defaultValue={profileData.certifications}
+                    name="certifications"
+                    value={formData.certifications}
+                    onChange={handleInputChange}
                     rows={3}
                     className="w-full px-4 py-3 border border-green-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-400"
                   />
                 ) : (
-                  <p className="text-gray-900 py-3">{profileData.certifications}</p>
+                  <p className="text-gray-900 py-3">{formData.certifications}</p>
                 )}
               </div>
             </div>
           </div>
 
-          {/* Achievements */}
           <div className="bg-white rounded-xl shadow-lg p-6 border border-green-100">
             <h3 className="text-xl font-semibold text-green-800 mb-6">{t.achievements}</h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

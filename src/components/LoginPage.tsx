@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Leaf, Sun, Droplets, MapPin, Eye, EyeOff, User, Mail, Lock } from 'lucide-react';
+import { Leaf, Sun, Droplets, MapPin, Eye, EyeOff, User, Lock } from 'lucide-react';
 
 interface LoginPageProps {
   onLogin: (userData: any) => void;
@@ -7,9 +7,11 @@ interface LoginPageProps {
 }
 
 const LoginPage: React.FC<LoginPageProps> = ({ onLogin, language }) => {
-  const [formData, setFormData] = useState({ username: '', password: '' });
+  const [formData, setFormData] = useState({ 
+    username: '', 
+    password: ''
+  });
   const [showPassword, setShowPassword] = useState(false);
-  const [isLogin, setIsLogin] = useState(true);
 
   const translations = {
     en: {
@@ -17,30 +19,16 @@ const LoginPage: React.FC<LoginPageProps> = ({ onLogin, language }) => {
       subtitle: 'AI-Powered Agricultural Intelligence',
       username: 'Username',
       password: 'Password',
-      email: 'Email',
-      fullName: 'Full Name',
       login: 'Sign In',
-      signup: 'Create Account',
-      forgotPassword: 'Forgot Password?',
-      toggleLogin: "Don't have an account? Sign up",
-      toggleSignup: 'Already have an account? Sign in',
-      farmSize: 'Farm Size (acres)',
-      location: 'Location'
+      forgotPassword: 'Forgot Password?'
     },
     hi: {
       welcome: 'AgriSight में आपका स्वागत है',
       subtitle: 'AI-संचालित कृषि बुद्धिमत्ता',
       username: 'उपयोगकर्ता नाम',
       password: 'पासवर्ड',
-      email: 'ईमेल',
-      fullName: 'पूरा नाम',
       login: 'साइन इन करें',
-      signup: 'खाता बनाएं',
-      forgotPassword: 'पासवर्ड भूल गए?',
-      toggleLogin: 'खाता नहीं है? साइन अप करें',
-      toggleSignup: 'पहले से खाता है? साइन इन करें',
-      farmSize: 'फार्म का आकार (एकड़)',
-      location: 'स्थान'
+      forgotPassword: 'पासवर्ड भूल गए?'
     }
   };
 
@@ -48,7 +36,22 @@ const LoginPage: React.FC<LoginPageProps> = ({ onLogin, language }) => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onLogin({ username: formData.username, name: formData.username });
+    
+    if (formData.username && formData.password) {
+      // Just use whatever username/password user entered - no validation
+      const userData = {
+        username: formData.username,
+        fullName: formData.username,
+        email: `${formData.username}@agrisight.com`,
+        phone: '+91 9876543210',
+        farmSize: '150',
+        location: 'Punjab, India',
+        joinedDate: new Date().toISOString()
+      };
+
+      localStorage.setItem('agrisight_currentUser', JSON.stringify(userData));
+      onLogin(userData);
+    }
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -57,11 +60,8 @@ const LoginPage: React.FC<LoginPageProps> = ({ onLogin, language }) => {
 
   return (
     <div className="min-h-screen grid grid-cols-1 md:grid-cols-2">
-      {/* Left: Form Section */}
       <div className="relative flex items-center justify-center p-6 md:p-12 bg-white">
-
         <div className="w-full max-w-lg">
-          {/* Header */}
           <div className="mb-10">
             <div className="flex flex-col items-center mb-6">
               <img src="/Logo.jpg" alt="Logo" className="w-16 h-16 rounded-2xl mb-2 object-cover border border-green-200 bg-white shadow-lg" />
@@ -71,34 +71,7 @@ const LoginPage: React.FC<LoginPageProps> = ({ onLogin, language }) => {
             <h2 className="text-2xl md:text-3xl font-bold text-green-800 text-center">{t.welcome}</h2>
           </div>
 
-          {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-6">
-            {!isLogin && (
-              <>
-                <div>
-                  <label className="block text-green-700 font-medium mb-2">{t.fullName}</label>
-                  <input
-                    type="text"
-                    name="fullName"
-                    className="w-full px-4 py-3 rounded-xl border border-green-200 bg-green-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-green-400 focus:border-transparent transition-all duration-200"
-                    placeholder={t.fullName}
-                  />
-                </div>
-                <div>
-                  <label className="block text-green-700 font-medium mb-2">{t.email}</label>
-                  <div className="relative">
-                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-green-500" size={20} />
-                    <input
-                      type="email"
-                      name="email"
-                      className="w-full pl-12 pr-4 py-3 rounded-xl border border-green-200 bg-green-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-green-400 focus:border-transparent transition-all duration-200"
-                      placeholder={t.email}
-                    />
-                  </div>
-                </div>
-              </>
-            )}
-
             <div>
               <label className="block text-green-700 font-medium mb-2">{t.username}</label>
               <div className="relative">
@@ -138,61 +111,22 @@ const LoginPage: React.FC<LoginPageProps> = ({ onLogin, language }) => {
               </div>
             </div>
 
-            {!isLogin && (
-              <>
-                <div>
-                  <label className="block text-green-700 font-medium mb-2">{t.farmSize}</label>
-                  <input
-                    type="number"
-                    name="farmSize"
-                    className="w-full px-4 py-3 rounded-xl border border-green-200 bg-green-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-green-400 focus:border-transparent transition-all duration-200"
-                    placeholder="25"
-                  />
-                </div>
-                <div>
-                  <label className="block text-green-700 font-medium mb-2">{t.location}</label>
-                  <div className="relative">
-                    <input
-                      type="text"
-                      name="location"
-                      className="w-full px-4 py-3 pl-12 border border-green-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-400 focus:border-transparent transition-all duration-200"
-                      placeholder="Punjab, India"
-                    />
-                    <MapPin className="absolute left-3 top-1/2 transform -translate-y-1/2 text-green-500" size={20} />
-                  </div>
-                </div>
-              </>
-            )}
-
             <button
               type="submit"
-              className="w-full md:w-auto md:min-w-[200px] bg-gradient-to-r from-emerald-500 via-green-600 to-green-700 text-white font-semibold py-3 px-8 rounded-full shadow-xl shadow-green-600/30 hover:from-emerald-600 hover:via-green-700 hover:to-green-800 focus:outline-none focus:ring-4 focus:ring-green-300 transform transition-all duration-200 hover:scale-[1.03]"
+              className="w-full bg-gradient-to-r from-emerald-500 via-green-600 to-green-700 text-white font-semibold py-3 px-8 rounded-full shadow-xl shadow-green-600/30 hover:from-emerald-600 hover:via-green-700 hover:to-green-800 focus:outline-none focus:ring-4 focus:ring-green-300 transform transition-all duration-200 hover:scale-[1.03]"
             >
-              {isLogin ? t.login : t.signup}
+              {t.login}
             </button>
 
-            {isLogin && (
-              <div className="text-center">
-                <button type="button" className="text-green-600 hover:text-green-800 text-sm font-medium transition-colors duration-200">
-                  {t.forgotPassword}
-                </button>
-              </div>
-            )}
-
             <div className="text-center">
-              <button
-                type="button"
-                onClick={() => setIsLogin(!isLogin)}
-                className="text-green-700 hover:text-green-900 text-sm font-semibold underline underline-offset-4 decoration-green-300 hover:decoration-green-500 transition-colors duration-200"
-              >
-                {isLogin ? t.toggleLogin : t.toggleSignup}
+              <button type="button" className="text-green-600 hover:text-green-800 text-sm font-medium transition-colors duration-200">
+                {t.forgotPassword}
               </button>
             </div>
           </form>
         </div>
       </div>
 
-      {/* Right: Image Section */}
       <div
         className="hidden md:block relative"
         style={{
